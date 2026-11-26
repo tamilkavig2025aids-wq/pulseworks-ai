@@ -1,0 +1,30 @@
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: Arial, sans-serif;
+  background: white;
+  color: black;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: Arial, sans-serif;
+}
+
+h1, h2, h3 {
+  color: #222;
+}
+
+input,
+textarea,
+select {
+  padding: 8px;
+  margin-top: 5px;
+}
+
+button {
+  padding: 8px 14px;
+  cursor: pointer;
+}
