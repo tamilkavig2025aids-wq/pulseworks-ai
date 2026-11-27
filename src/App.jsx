@@ -2,13 +2,19 @@
 import { useState } from "react";
 import "./App.css";
 
+import { Routes, Route, Navigate } from "react-router-dom";
+
 import Sidebar from "./components/Sidebar";
-import TaskCard from "./components/TaskCard";
-import TaskForm from "./components/TaskForm";
+
+import Tasks from "./pages/Tasks";
+import Analytics from "./pages/Analytics";
+import Settings from "./pages/Settings";
+import ExternalAPI from "./pages/ExternalAPI";
 
 function App() {
   const [tasks, setTasks] = useState([]);
 
+  // Create a new task
   function handleTaskCreate(newTask) {
     const task = {
       id: Date.now(),
@@ -16,39 +22,64 @@ function App() {
       status: "Pending",
     };
 
-    setTasks([...tasks, task]);
+    setTasks((previousTasks) => [
+      ...previousTasks,
+      task,
+    ]);
+  }
+
+  // Change task status
+  function handleStatusChange(id, newStatus) {
+    setTasks((previousTasks) =>
+      previousTasks.map((task) =>
+        task.id === id
+          ? { ...task, status: newStatus }
+          : task
+      )
+    );
   }
 
   return (
     <div className="dashboard-layout">
       <Sidebar />
 
-      <main className="main-content">
+      <Routes>
+        <Route
+          path="/"
+          element={<Navigate to="/tasks" replace />}
+        />
 
-        <section id="dashboard">
-          <h1>PulseWorks AI Dashboard</h1>
-          <p>Welcome to your workspace.</p>
-        </section>
+        <Route
+          path="/tasks"
+          element={
+            <Tasks
+              tasks={tasks}
+              onTaskCreate={handleTaskCreate}
+              onStatusChange={handleStatusChange}
+            />
+          }
+        />
 
-        <section id="tasks">
-          <h2>My Tasks</h2>
+        <Route
+          path="/analytics"
+          element={<Analytics tasks={tasks} />}
+        />
 
-          <div className="task-list">
-            {tasks.length === 0 ? (
-              <p>No tasks available. Create your first task.</p>
-            ) : (
-              tasks.map((task) => (
-                <TaskCard key={task.id} {...task} />
-              ))
-            )}
-          </div>
-        </section>
+        <Route
+          path="/settings"
+          element={<Settings />}
+        />
 
-        <section id="create-task">
-          <TaskForm onTaskCreate={handleTaskCreate} />
-        </section>
+        <Route
+          path="/external-api"
+          element={<ExternalAPI />}
+        />
 
-      </main>
+        <Route
+          path="*"
+          element={<Navigate to="/tasks" replace />}
+        />
+      </Routes>
     </div>
   );
 }
