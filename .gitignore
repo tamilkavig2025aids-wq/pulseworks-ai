@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# Environment variables - keep secrets private
+.env
+.env.*
+!.env.example
+backend/.env
+
+# Dependencies and build files
+backend/node_modules/
