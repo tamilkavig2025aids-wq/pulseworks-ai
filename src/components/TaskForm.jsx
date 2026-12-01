@@ -1,9 +1,10 @@
 
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
-// Strict task validation schema
+// Task validation schema
 const taskSchema = z.strictObject({
   title: z
     .string()
@@ -29,6 +30,11 @@ const taskSchema = z.strictObject({
 });
 
 function TaskForm({ onTaskCreate }) {
+  const [image, setImage] = useState(null);
+  const [preview, setPreview] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+
   const {
     register,
     handleSubmit,
@@ -44,9 +50,83 @@ function TaskForm({ onTaskCreate }) {
     },
   });
 
-  const onSubmit = (data) => {
-    onTaskCreate(data);
-    reset();
+  // Handle image selection
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+
+    setUploadError("");
+    setImage(null);
+    setPreview("");
+
+    if (!file) return;
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+      setUploadError("Only JPG, PNG and WEBP images are allowed");
+      e.target.value = "";
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError("Image size must not exceed 5 MB");
+      e.target.value = "";
+      return;
+    }
+
+    setImage(file);
+    setPreview(URL.createObjectURL(file));
+  };
+
+  // Submit task
+  const onSubmit = async (data) => {
+    try {
+      setUploading(true);
+      setUploadError("");
+
+      let attachment = "";
+
+      // Upload image to Cloudinary
+      if (image) {
+        const formData = new FormData();
+
+        formData.append("image", image);
+
+        const response = await fetch(
+          "http://localhost:3000/api/uploads/image",
+          {
+            method: "POST",
+            body: formData,
+          }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+          throw new Error(result.error || result.msg || "Image upload failed");
+        }
+
+        attachment = result.imageUrl;
+      }
+
+      // Create task with Cloudinary URL
+      await onTaskCreate({
+        ...data,
+        attachment,
+      });
+
+      reset();
+      setImage(null);
+      setPreview("");
+    } catch (error) {
+      setUploadError(error.message || "Something went wrong");
+    } finally {
+      setUploading(false);
+    }
   };
 
   return (
@@ -61,7 +141,9 @@ function TaskForm({ onTaskCreate }) {
           {...register("title")}
         />
         {errors.title && (
-          <small className="error-message">{errors.title.message}</small>
+          <small className="error-message">
+            {errors.title.message}
+          </small>
         )}
       </div>
 
@@ -86,21 +168,58 @@ function TaskForm({ onTaskCreate }) {
           <option value="Medium">Medium</option>
           <option value="High">High</option>
         </select>
-        {errors.priority && (
-          <small className="error-message">{errors.priority.message}</small>
-        )}
       </div>
 
       <div className="form-group">
         <label>Due Date</label>
         <input type="date" {...register("dueDate")} />
         {errors.dueDate && (
-          <small className="error-message">{errors.dueDate.message}</small>
+          <small className="error-message">
+            {errors.dueDate.message}
+          </small>
         )}
       </div>
 
-      <button type="submit" className="submit-button">
-        Create Task
+      {/* Image Attachment */}
+      <div className="form-group">
+        <label>Task Attachment</label>
+
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={handleImageChange}
+        />
+
+        <small>JPG, PNG, WEBP - Maximum 5 MB</small>
+
+        {preview && (
+          <div style={{ marginTop: "10px" }}>
+            <img
+              src={preview}
+              alt="Selected attachment"
+              style={{
+                width: "150px",
+                height: "120px",
+                objectFit: "cover",
+                borderRadius: "8px",
+              }}
+            />
+          </div>
+        )}
+
+        {uploadError && (
+          <small className="error-message">
+            {uploadError}
+          </small>
+        )}
+      </div>
+
+      <button
+        type="submit"
+        className="submit-button"
+        disabled={uploading}
+      >
+        {uploading ? "Uploading..." : "Create Task"}
       </button>
     </form>
   );

@@ -4,7 +4,15 @@ const Task = require("../models/Task");
 // Create Task
 const createTask = async (req, res, next) => {
     try {
-        const { title, description, priority, status, dueDate, user } = req.body;
+        const {
+            title,
+            description,
+            priority,
+            status,
+            dueDate,
+            user,
+            attachment
+        } = req.body;
 
         if (!title || !description || !user) {
             return res.status(400).json({
@@ -19,7 +27,8 @@ const createTask = async (req, res, next) => {
             priority,
             status,
             dueDate,
-            user
+            user,
+            attachment
         });
 
         res.status(201).json({
@@ -77,7 +86,8 @@ const updateTask = async (req, res, next) => {
             "description",
             "priority",
             "status",
-            "dueDate"
+            "dueDate",
+            "attachment"
         ];
 
         const updates = {};

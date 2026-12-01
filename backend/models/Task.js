@@ -34,6 +34,11 @@ const taskSchema = new mongoose.Schema(
             type: Date
         },
 
+        attachment: {
+            type: String,
+            default: ""
+        },
+
         user: {
             type: mongoose.Schema.Types.ObjectId,
             ref: "User",
