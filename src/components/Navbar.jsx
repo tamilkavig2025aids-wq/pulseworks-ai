@@ -1,7 +1,22 @@
 
-import { Search, Bell, UserCircle } from "lucide-react";
+import { Search, Bell, UserCircle, LogOut } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 function Navbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleLogout() {
+    try {
+      await logout();
+      navigate("/login", { replace: true });
+    } catch (error) {
+      console.error("Logout failed:", error);
+      alert("Unable to logout. Please try again.");
+    }
+  }
+
   return (
     <nav className="navbar">
       <div className="navbar-brand">
@@ -18,17 +33,33 @@ function Navbar() {
       </div>
 
       <div className="navbar-actions">
-        <button className="icon-button" aria-label="Notifications">
+        <button
+          className="icon-button"
+          aria-label="Notifications"
+          type="button"
+        >
           <Bell size={20} />
         </button>
 
         <div className="user-profile">
           <UserCircle size={30} />
           <div>
-            <strong>Admin User</strong>
-            <small>Administrator</small>
+            <strong>{user?.name || "User"}</strong>
+            <small>
+              {user?.role === "admin" ? "Administrator" : "Member"}
+            </small>
           </div>
         </div>
+
+        <button
+          className="icon-button"
+          type="button"
+          onClick={handleLogout}
+          aria-label="Logout"
+          title="Logout"
+        >
+          <LogOut size={20} />
+        </button>
       </div>
     </nav>
   );

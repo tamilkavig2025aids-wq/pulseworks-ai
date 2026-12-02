@@ -10,25 +10,25 @@ const createTask = async (req, res, next) => {
             priority,
             status,
             dueDate,
-            user,
             attachment
         } = req.body;
 
-        if (!title || !description || !user) {
+        if (!title || !description) {
             return res.status(400).json({
                 success: false,
-                message: "Title, description and user are required"
+                message: "Title and description are required"
             });
         }
 
+        // Task owner is always the logged-in user
         const task = await Task.create({
             title,
             description,
             priority,
             status,
             dueDate,
-            user,
-            attachment
+            attachment,
+            user: req.user._id
         });
 
         res.status(201).json({
@@ -44,7 +44,12 @@ const createTask = async (req, res, next) => {
 // Get All Tasks
 const getTasks = async (req, res, next) => {
     try {
-        const tasks = await Task.find().populate("user", "name email");
+        const filter = req.user.role === "admin"
+            ? {}
+            : { user: req.user._id };
+
+        const tasks = await Task.find(filter)
+            .populate("user", "name email");
 
         res.status(200).json({
             success: true,
@@ -59,7 +64,11 @@ const getTasks = async (req, res, next) => {
 // Get Task By ID
 const getTaskById = async (req, res, next) => {
     try {
-        const task = await Task.findById(req.params.id)
+        const filter = req.user.role === "admin"
+            ? { _id: req.params.id }
+            : { _id: req.params.id, user: req.user._id };
+
+        const task = await Task.findOne(filter)
             .populate("user", "name email");
 
         if (!task) {
@@ -98,8 +107,12 @@ const updateTask = async (req, res, next) => {
             }
         }
 
-        const task = await Task.findByIdAndUpdate(
-            req.params.id,
+        const filter = req.user.role === "admin"
+            ? { _id: req.params.id }
+            : { _id: req.params.id, user: req.user._id };
+
+        const task = await Task.findOneAndUpdate(
+            filter,
             updates,
             {
                 new: true,
@@ -127,7 +140,11 @@ const updateTask = async (req, res, next) => {
 // Delete Task
 const deleteTask = async (req, res, next) => {
     try {
-        const task = await Task.findByIdAndDelete(req.params.id);
+        const filter = req.user.role === "admin"
+            ? { _id: req.params.id }
+            : { _id: req.params.id, user: req.user._id };
+
+        const task = await Task.findOneAndDelete(filter);
 
         if (!task) {
             return res.status(404).json({

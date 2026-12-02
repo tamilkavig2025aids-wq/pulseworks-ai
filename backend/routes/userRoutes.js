@@ -11,20 +11,15 @@ const {
     deleteUser
 } = require("../controllers/userController");
 
-// Create User
+const { protect, adminOnly } = require("../middleware/authMiddleware");
+
+// Require login and Admin role
+router.use(protect, adminOnly);
+
 router.post("/", createUser);
-
-// Get All Users
 router.get("/", getUsers);
-
-// Get User By ID
 router.get("/:id", getUserById);
-
-// Update User
 router.put("/:id", updateUser);
-
-// Delete User
 router.delete("/:id", deleteUser);
 
 module.exports = router;
-

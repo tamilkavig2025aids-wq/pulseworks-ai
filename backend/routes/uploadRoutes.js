@@ -1,11 +1,12 @@
 
-const express = require('express');
+const express = require("express");
 const router = express.Router();
 
-const upload = require('../middleware/uploadMiddleware');
-const { uploadImage } = require('../controllers/uploadController');
+const upload = require("../middleware/uploadMiddleware");
+const { uploadImage } = require("../controllers/uploadController");
+const { protect } = require("../middleware/authMiddleware");
 
-// Image upload route
-router.post('/image', upload.single('image'), uploadImage);
+// Only logged-in users can upload images
+router.post("/image", protect, upload.single("image"), uploadImage);
 
 module.exports = router;

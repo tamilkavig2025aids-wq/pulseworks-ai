@@ -11,19 +11,15 @@ const {
     deleteTask
 } = require("../controllers/taskController");
 
-// Create a task
+const { protect } = require("../middleware/authMiddleware");
+
+// All task routes require login
+router.use(protect);
+
 router.post("/", createTask);
-
-// Get all tasks
 router.get("/", getTasks);
-
-// Get one task
 router.get("/:id", getTaskById);
-
-// Update a task
 router.put("/:id", updateTask);
-
-// Delete a task
 router.delete("/:id", deleteTask);
 
 module.exports = router;

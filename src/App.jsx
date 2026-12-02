@@ -1,106 +1,103 @@
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
+import {
+  Routes,
+  Route,
+  Navigate,
+} from "react-router-dom";
+
 import "./App.css";
 
-import { Routes, Route, Navigate } from "react-router-dom";
-
 import Sidebar from "./components/Sidebar";
+import Navbar from "./components/Navbar";
+import ProtectedRoute from "./components/ProtectedRoute";
+
 import Tasks from "./pages/Tasks";
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 import ExternalAPI from "./pages/ExternalAPI";
+import Login from "./pages/Login";
+import Register from "./pages/Register";
 
-const API_URL = "http://localhost:3000/api/tasks";
+import { useAuth } from "./context/AuthContext";
+import backendApi from "./services/backendApi";
 
-// Existing MongoDB User ID
-const USER_ID = "6b0d6287e472531db42ac5dc";
-
-function App() {
+function WorkspaceLayout() {
+  const { user } = useAuth();
   const [tasks, setTasks] = useState([]);
+  const [taskLoading, setTaskLoading] = useState(true);
+  const [taskError, setTaskError] = useState("");
 
-  // Load tasks from MongoDB
-  useEffect(() => {
-    async function fetchTasks() {
-      try {
-        const response = await fetch(API_URL);
-        const result = await response.json();
+  async function fetchTasks() {
+    try {
+      setTaskError("");
 
-        if (!response.ok) {
-          throw new Error(
-            result.message || "Failed to load tasks"
-          );
-        }
+      const response = await backendApi.get("/tasks");
 
-        setTasks(result.data || []);
-      } catch (error) {
-        console.error("Loading tasks failed:", error.message);
-      }
+      const data = response.data?.data;
+
+      const taskList = Array.isArray(data)
+        ? data
+        : data?.tasks || response.data?.tasks || [];
+
+      setTasks(taskList);
+    } catch (error) {
+      setTaskError(
+        error.response?.data?.message ||
+        "Unable to load tasks."
+      );
+    } finally {
+      setTaskLoading(false);
     }
+  }
 
+  useEffect(() => {
     fetchTasks();
   }, []);
 
-  // Create and save task in MongoDB
   async function handleTaskCreate(newTask) {
-    const response = await fetch(API_URL, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        ...newTask,
-        user: USER_ID,
-        status: "Pending",
-      }),
+    const response = await backendApi.post("/tasks", {
+      ...newTask,
+      status: "Pending",
     });
 
-    const result = await response.json();
+    const data = response.data?.data;
+    const createdTask = data?.task || data;
 
-    if (!response.ok) {
-      throw new Error(
-        result.message || "Task creation failed"
-      );
+    if (!createdTask?._id) {
+      await fetchTasks();
+      return;
     }
 
     setTasks((previousTasks) => [
       ...previousTasks,
-      result.data,
+      createdTask,
     ]);
 
     alert("Task saved successfully!");
   }
 
-  // Update task status in MongoDB
   async function handleStatusChange(id, newStatus) {
     try {
-      const response = await fetch(`${API_URL}/${id}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          status: newStatus,
-        }),
+      const response = await backendApi.put(`/tasks/${id}`, {
+        status: newStatus,
       });
 
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.message || "Status update failed"
-        );
-      }
+      const data = response.data?.data;
+      const updatedTask = data?.task || data;
 
       setTasks((previousTasks) =>
         previousTasks.map((task) =>
           task._id === id
-            ? { ...task, ...result.data }
+            ? { ...task, ...updatedTask }
             : task
         )
       );
     } catch (error) {
-      console.error("Status update failed:", error.message);
-      alert(error.message);
+      alert(
+        error.response?.data?.message ||
+        "Task status update failed."
+      );
     }
   }
 
@@ -108,44 +105,84 @@ function App() {
     <div className="dashboard-layout">
       <Sidebar />
 
-      <Routes>
-        <Route
-          path="/"
-          element={<Navigate to="/tasks" replace />}
-        />
+      <div className="workspace-area">
+        <Navbar />
 
-        <Route
-          path="/tasks"
-          element={
-            <Tasks
-              tasks={tasks}
-              onTaskCreate={handleTaskCreate}
-              onStatusChange={handleStatusChange}
-            />
-          }
-        />
+        <Routes>
+          <Route
+            path="/tasks"
+            element={
+              taskLoading ? (
+                <main className="main-content">
+                  <p>Loading tasks...</p>
+                </main>
+              ) : taskError ? (
+                <main className="main-content">
+                  <p>{taskError}</p>
+                  <button onClick={fetchTasks}>Retry</button>
+                </main>
+              ) : (
+                <Tasks
+                  tasks={tasks}
+                  onTaskCreate={handleTaskCreate}
+                  onStatusChange={handleStatusChange}
+                />
+              )
+            }
+          />
 
-        <Route
-          path="/analytics"
-          element={<Analytics tasks={tasks} />}
-        />
+          <Route
+            path="/analytics"
+            element={<Analytics tasks={tasks} />}
+          />
 
-        <Route
-          path="/settings"
-          element={<Settings />}
-        />
+          <Route
+            path="/settings"
+            element={<Settings />}
+          />
 
-        <Route
-          path="/external-api"
-          element={<ExternalAPI />}
-        />
+          <Route
+            path="/external-api"
+            element={<ExternalAPI />}
+          />
 
-        <Route
-          path="*"
-          element={<Navigate to="/tasks" replace />}
-        />
-      </Routes>
+          <Route
+            path="*"
+            element={<Navigate to="/tasks" replace />}
+          />
+        </Routes>
+      </div>
     </div>
+  );
+}
+
+function App() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return <div className="auth-loading">Checking login...</div>;
+  }
+
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          user ? <Navigate to="/tasks" replace /> : <Login />
+        }
+      />
+
+      <Route
+        path="/register"
+        element={
+          user ? <Navigate to="/tasks" replace /> : <Register />
+        }
+      />
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/*" element={<WorkspaceLayout />} />
+      </Route>
+    </Routes>
   );
 }
 
