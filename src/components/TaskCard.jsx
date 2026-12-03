@@ -14,21 +14,17 @@ function TaskCard({
 
   return (
     <div className="task-card">
-
       <div className="task-card-header">
-
-        <span className={`priority-badge ${priority.toLowerCase()}`}>
+        <span className={`priority-badge ${(priority || "low").toLowerCase()}`}>
           {priority}
         </span>
 
-        <span className={`task-status ${status.toLowerCase().replace(" ", "-")}`}>
+        <span className={`task-status ${(status || "pending").toLowerCase().replace(" ", "-")}`}>
           {status}
         </span>
-
       </div>
 
       <h3>{title}</h3>
-
       <p>{description}</p>
 
       <div className="task-card-footer">
@@ -37,10 +33,8 @@ function TaskCard({
         </span>
       </div>
 
-      {/* Task Image and Cloudinary Link */}
       {attachment && (
         <div className="task-attachment">
-
           <img
             src={attachment}
             alt="Task attachment"
@@ -53,15 +47,10 @@ function TaskCard({
           />
 
           <p>
-            <a
-              href={attachment}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            <a href={attachment} target="_blank" rel="noopener noreferrer">
               View Image Link
             </a>
           </p>
-
         </div>
       )}
 
@@ -73,11 +62,8 @@ function TaskCard({
           )
         }
       >
-        {status === "Pending"
-          ? "Mark as Completed"
-          : "Mark as Pending"}
+        {status === "Pending" ? "Mark as Completed" : "Mark as Pending"}
       </button>
-
     </div>
   );
 }

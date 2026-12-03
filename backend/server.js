@@ -13,11 +13,14 @@ dotenv.config();
 
 const connectDB = require("./config/db");
 
+// Import routes
 const taskRoutes = require("./routes/taskRoutes");
 const userRoutes = require("./routes/userRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
 const authRoutes = require("./routes/authRoutes");
+const aiRoutes = require("./routes/aiRoutes");
 
+// Import middleware
 const errorMiddleware = require("./middleware/errorMiddleware");
 const sanitizeMiddleware = require("./middleware/sanitizeMiddleware");
 
@@ -63,6 +66,9 @@ app.use("/api/tasks", taskRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/uploads", uploadRoutes);
 
+// AI Task Auto-Summarizer route
+app.use("/api/ai", aiRoutes);
+
 // Handle unknown routes
 app.use((req, res) => {
     res.status(404).json({
@@ -83,6 +89,7 @@ const startServer = async () => {
 
         app.listen(PORT, () => {
             console.log(`Server running on port ${PORT}`);
+            console.log("AI Task Auto-Summarizer route registered");
         });
     } catch (error) {
         console.error("Server startup failed:", error.message);
