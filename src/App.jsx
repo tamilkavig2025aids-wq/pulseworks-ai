@@ -4,6 +4,8 @@ import {
   Routes,
   Route,
   Navigate,
+  useNavigate,
+  useParams,
 } from "react-router-dom";
 
 import "./App.css";
@@ -13,20 +15,89 @@ import Navbar from "./components/Navbar";
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import Tasks from "./pages/Tasks";
+import TaskForm from "./components/TaskForm";
 import Analytics from "./pages/Analytics";
 import Settings from "./pages/Settings";
 import ExternalAPI from "./pages/ExternalAPI";
+import ActivityFeed from "./pages/ActivityFeed";
+import Chat from "./pages/Chat";
+
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 
 import { useAuth } from "./context/AuthContext";
 import backendApi from "./services/backendApi";
 
+function CreateTaskPage({ onTaskCreate }) {
+  return <TaskForm onTaskCreate={onTaskCreate} />;
+}
+
+function EditTaskPage({ tasks, onTaskUpdate }) {
+  const { id } = useParams();
+
+  const [task, setTask] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function fetchTask() {
+      try {
+        const response = await backendApi.get(`/tasks/${id}`);
+
+        const data =
+          response.data?.task ||
+          response.data?.data?.task ||
+          response.data?.data;
+
+        if (!data?._id) {
+          throw new Error("Task not found.");
+        }
+
+        setTask(data);
+      } catch (err) {
+        setError(
+          err.response?.data?.message ||
+          err.message ||
+          "Unable to load task."
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchTask();
+  }, [id, tasks]);
+
+  if (loading) {
+    return (
+      <main className="main-content">
+        <p>Loading task...</p>
+      </main>
+    );
+  }
+
+  if (error) {
+    return (
+      <main className="main-content">
+        <p className="error-message">{error}</p>
+      </main>
+    );
+  }
+
+  return (
+    <TaskForm
+      task={task}
+      onTaskUpdate={onTaskUpdate}
+    />
+  );
+}
+
 function WorkspaceLayout() {
-  const { user } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [taskLoading, setTaskLoading] = useState(true);
   const [taskError, setTaskError] = useState("");
+
+  const navigate = useNavigate();
 
   async function fetchTasks() {
     try {
@@ -34,13 +105,13 @@ function WorkspaceLayout() {
 
       const response = await backendApi.get("/tasks");
 
-      const data = response.data?.data;
+      const taskList =
+        response.data?.tasks ||
+        response.data?.data?.tasks ||
+        response.data?.data ||
+        [];
 
-      const taskList = Array.isArray(data)
-        ? data
-        : data?.tasks || response.data?.tasks || [];
-
-      setTasks(taskList);
+      setTasks(Array.isArray(taskList) ? taskList : []);
     } catch (error) {
       setTaskError(
         error.response?.data?.message ||
@@ -61,44 +132,76 @@ function WorkspaceLayout() {
       status: "Pending",
     });
 
-    const data = response.data?.data;
-    const createdTask = data?.task || data;
+    const createdTask = response.data?.task;
 
-    if (!createdTask?._id) {
+    if (createdTask?._id) {
+      setTasks((previous) => [createdTask, ...previous]);
+    } else {
       await fetchTasks();
-      return;
     }
 
-    setTasks((previousTasks) => [
-      ...previousTasks,
-      createdTask,
-    ]);
+    alert("Task created successfully!");
+  }
 
-    alert("Task saved successfully!");
+  async function handleTaskUpdate(id, updates) {
+    const response = await backendApi.put(
+      `/tasks/${id}`,
+      updates
+    );
+
+    const updatedTask = response.data?.task;
+
+    if (updatedTask?._id) {
+      setTasks((previous) =>
+        previous.map((task) =>
+          task._id === id ? updatedTask : task
+        )
+      );
+    } else {
+      await fetchTasks();
+    }
+
+    alert("Task updated successfully!");
   }
 
   async function handleStatusChange(id, newStatus) {
     try {
-      const response = await backendApi.put(`/tasks/${id}`, {
+      await handleTaskUpdate(id, {
         status: newStatus,
       });
-
-      const data = response.data?.data;
-      const updatedTask = data?.task || data;
-
-      setTasks((previousTasks) =>
-        previousTasks.map((task) =>
-          task._id === id
-            ? { ...task, ...updatedTask }
-            : task
-        )
-      );
     } catch (error) {
       alert(
         error.response?.data?.message ||
         "Task status update failed."
       );
     }
+  }
+
+  async function handleTaskDelete(id) {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this task?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+      await backendApi.delete(`/tasks/${id}`);
+
+      setTasks((previous) =>
+        previous.filter((task) => task._id !== id)
+      );
+
+      alert("Task deleted successfully!");
+    } catch (error) {
+      alert(
+        error.response?.data?.message ||
+        "Unable to delete task."
+      );
+    }
+  }
+
+  function handleEditTask(id) {
+    navigate(`/tasks/edit/${id}`);
   }
 
   return (
@@ -119,15 +222,37 @@ function WorkspaceLayout() {
               ) : taskError ? (
                 <main className="main-content">
                   <p>{taskError}</p>
-                  <button onClick={fetchTasks}>Retry</button>
+                  <button onClick={fetchTasks}>
+                    Retry
+                  </button>
                 </main>
               ) : (
                 <Tasks
                   tasks={tasks}
-                  onTaskCreate={handleTaskCreate}
                   onStatusChange={handleStatusChange}
+                  onTaskDelete={handleTaskDelete}
+                  onEditTask={handleEditTask}
                 />
               )
+            }
+          />
+
+          <Route
+            path="/tasks/create"
+            element={
+              <CreateTaskPage
+                onTaskCreate={handleTaskCreate}
+              />
+            }
+          />
+
+          <Route
+            path="/tasks/edit/:id"
+            element={
+              <EditTaskPage
+                tasks={tasks}
+                onTaskUpdate={handleTaskUpdate}
+              />
             }
           />
 
@@ -147,8 +272,20 @@ function WorkspaceLayout() {
           />
 
           <Route
+            path="/activity"
+            element={<ActivityFeed />}
+          />
+
+          <Route
+            path="/collaboration"
+            element={<Chat />}
+          />
+
+          <Route
             path="*"
-            element={<Navigate to="/tasks" replace />}
+            element={
+              <Navigate to="/tasks" replace />
+            }
           />
         </Routes>
       </div>
@@ -160,7 +297,11 @@ function App() {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <div className="auth-loading">Checking login...</div>;
+    return (
+      <div className="auth-loading">
+        Checking login...
+      </div>
+    );
   }
 
   return (
@@ -168,19 +309,32 @@ function App() {
       <Route
         path="/login"
         element={
-          user ? <Navigate to="/tasks" replace /> : <Login />
+          user ? (
+            <Navigate to="/tasks" replace />
+          ) : (
+            <Login />
+          )
         }
       />
 
       <Route
         path="/register"
         element={
-          user ? <Navigate to="/tasks" replace /> : <Register />
+          user ? (
+            <Navigate to="/tasks" replace />
+          ) : (
+            <Register />
+          )
         }
       />
 
-      <Route element={<ProtectedRoute />}>
-        <Route path="/*" element={<WorkspaceLayout />} />
+      <Route
+        element={<ProtectedRoute />}
+      >
+        <Route
+          path="/*"
+          element={<WorkspaceLayout />}
+        />
       </Route>
     </Routes>
   );

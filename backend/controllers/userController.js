@@ -200,10 +200,36 @@ const deleteUser = async (req, res, next) => {
     }
 };
 
+// Get the opposite role for one-to-one Admin-Member collaboration
+const getChatContacts = async (req, res, next) => {
+    try {
+        const oppositeRole =
+            req.user.role === "admin" ? "member" : "admin";
+
+        const users = await User.find({
+            _id: { $ne: req.user._id },
+            role: oppositeRole
+        })
+            .select("_id name email role")
+            .sort({ name: 1 })
+            .lean();
+
+        return res.status(200).json({
+            success: true,
+            count: users.length,
+            users
+        });
+    } catch (error) {
+        return next(error);
+    }
+};
+
+
 module.exports = {
     createUser,
     getUsers,
     getUserById,
     updateUser,
-    deleteUser
+    deleteUser,
+    getChatContacts
 };

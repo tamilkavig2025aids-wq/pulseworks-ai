@@ -1,7 +1,7 @@
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import TaskCard from "../components/TaskCard";
-import TaskForm from "../components/TaskForm";
 
 function formatSummary(summary) {
   return summary
@@ -14,14 +14,17 @@ function formatSummary(summary) {
 
 function Tasks({
   tasks = [],
-  onTaskCreate,
   onStatusChange,
+  onTaskDelete,
+  onEditTask,
 }) {
+  const navigate = useNavigate();
+
   const [summaries, setSummaries] = useState({});
   const [loading, setLoading] = useState({});
   const [errors, setErrors] = useState({});
 
-  const handleSummarize = async (task, taskKey) => {
+  async function handleSummarize(task, taskKey) {
     setLoading((prev) => ({ ...prev, [taskKey]: true }));
     setErrors((prev) => ({ ...prev, [taskKey]: "" }));
 
@@ -64,21 +67,41 @@ function Tasks({
         [taskKey]: false,
       }));
     }
-  };
+  }
 
   return (
     <main className="main-content">
-      <section>
-        <h1>My Tasks</h1>
-        <p>Manage your daily tasks in one workspace.</p>
+      <section className="tasks-heading">
+        <div>
+          <h1>My Tasks</h1>
+          <p>Manage and track your daily tasks.</p>
+        </div>
+
+        <button
+          type="button"
+          className="submit-button"
+          onClick={() => navigate("/tasks/create")}
+        >
+          + Create New Task
+        </button>
       </section>
 
       <section>
-        <h2>Task List</h2>
+        <h2>Task List ({tasks.length})</h2>
 
         <div className="task-list">
           {tasks.length === 0 ? (
-            <p>No tasks available. Create your first task.</p>
+            <div className="empty-tasks">
+              <h3>No tasks yet</h3>
+              <p>Create your first task to get started.</p>
+
+              <button
+                type="button"
+                onClick={() => navigate("/tasks/create")}
+              >
+                Create Task
+              </button>
+            </div>
           ) : (
             tasks.map((task, index) => {
               const taskKey = task._id || task.id || index;
@@ -88,41 +111,43 @@ function Tasks({
                   <TaskCard
                     {...task}
                     onStatusChange={onStatusChange}
+                    onEdit={() => onEditTask(taskKey)}
+                    onDelete={() => onTaskDelete(taskKey)}
                   />
 
-                  <button
-                    type="button"
-                    onClick={() => handleSummarize(task, taskKey)}
-                    disabled={loading[taskKey]}
-                  >
-                    {loading[taskKey]
-                      ? "Generating..."
-                      : "AI Summarize"}
-                  </button>
+                  <div className="task-ai-section">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSummarize(task, taskKey)
+                      }
+                      disabled={loading[taskKey]}
+                    >
+                      {loading[taskKey]
+                        ? "Generating..."
+                        : "AI Summarize"}
+                    </button>
 
-                  {summaries[taskKey] && (
-                    <div className="ai-summary">
-                      <h3>AI Generated Summary</h3>
-                      <p style={{ whiteSpace: "pre-line" }}>
-                        {summaries[taskKey]}
+                    {summaries[taskKey] && (
+                      <div className="ai-summary">
+                        <h3>AI Generated Summary</h3>
+                        <p style={{ whiteSpace: "pre-line" }}>
+                          {summaries[taskKey]}
+                        </p>
+                      </div>
+                    )}
+
+                    {errors[taskKey] && (
+                      <p className="error-message">
+                        {errors[taskKey]}
                       </p>
-                    </div>
-                  )}
-
-                  {errors[taskKey] && (
-                    <p className="error-message">
-                      {errors[taskKey]}
-                    </p>
-                  )}
+                    )}
+                  </div>
                 </div>
               );
             })
           )}
         </div>
-      </section>
-
-      <section>
-        <TaskForm onTaskCreate={onTaskCreate} />
       </section>
     </main>
   );

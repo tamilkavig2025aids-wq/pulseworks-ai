@@ -1,11 +1,18 @@
 
-import { Search, Bell, UserCircle, LogOut } from "lucide-react";
+import { Search, Bell, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
 function Navbar() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+
+  const initials = (user?.name || "User")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
 
   async function handleLogout() {
     try {
@@ -42,7 +49,10 @@ function Navbar() {
         </button>
 
         <div className="user-profile">
-          <UserCircle size={30} />
+          <div className="user-avatar">
+            {initials}
+          </div>
+
           <div>
             <strong>{user?.name || "User"}</strong>
             <small>

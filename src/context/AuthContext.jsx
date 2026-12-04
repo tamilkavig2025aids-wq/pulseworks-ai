@@ -1,4 +1,3 @@
-
 import {
   createContext,
   useContext,
@@ -7,28 +6,33 @@ import {
 } from "react";
 
 import backendApi from "../services/backendApi";
+import socket from "../services/socket";
 
 const AuthContext = createContext(null);
 
 function getUser(response) {
-  return (
+  const user =
     response?.data?.data?.user ||
     response?.data?.data ||
     response?.data?.user ||
-    null
-  );
+    null;
+
+  if (!user) return null;
+
+  return {
+    ...user,
+    _id: user._id || user.id,
+  };
 }
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  // Check existing login session
   async function refreshUser() {
     try {
       const response = await backendApi.get("/auth/me");
       const currentUser = getUser(response);
-
       setUser(currentUser);
       return currentUser;
     } catch (error) {
@@ -39,12 +43,23 @@ export function AuthProvider({ children }) {
     }
   }
 
-  // Check session when application starts
   useEffect(() => {
     refreshUser();
   }, []);
 
-  // Login
+  // Connect Socket.IO only when the user is authenticated
+  useEffect(() => {
+    if (user) {
+      socket.connect();
+
+      return () => {
+        socket.disconnect();
+      };
+    }
+
+    socket.disconnect();
+  }, [user]);
+
   async function login(email, password) {
     const response = await backendApi.post("/auth/login", {
       email,
@@ -62,7 +77,6 @@ export function AuthProvider({ children }) {
     return response.data;
   }
 
-  // Register
   async function register(name, email, password) {
     const response = await backendApi.post("/auth/register", {
       name,
@@ -81,7 +95,6 @@ export function AuthProvider({ children }) {
     return response.data;
   }
 
-  // Logout
   async function logout() {
     try {
       await backendApi.post("/auth/logout");
@@ -110,9 +123,7 @@ export function useAuth() {
   const context = useContext(AuthContext);
 
   if (!context) {
-    throw new Error(
-      "useAuth must be used inside AuthProvider"
-    );
+    throw new Error("useAuth must be used inside AuthProvider");
   }
 
   return context;
