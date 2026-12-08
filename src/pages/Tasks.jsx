@@ -30,7 +30,7 @@ function Tasks({
 
     try {
       const response = await fetch(
-        "http://localhost:3000/api/ai/summarize",
+        "/api/ai/summarize",
         {
           method: "POST",
           credentials: "include",
@@ -154,3 +154,4 @@ function Tasks({
 }
 
 export default Tasks;
+

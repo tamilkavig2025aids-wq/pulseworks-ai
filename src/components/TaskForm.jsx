@@ -122,7 +122,7 @@ function TaskForm({
         formData.append("image", image);
 
         const response = await fetch(
-          "http://localhost:3000/api/uploads/image",
+          "/api/uploads/image",
           {
             method: "POST",
             credentials: "include",
@@ -294,3 +294,4 @@ function TaskForm({
 }
 
 export default TaskForm;
+
