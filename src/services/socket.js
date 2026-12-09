@@ -1,6 +1,10 @@
 import { io } from "socket.io-client";
 
-const socket = io({
+const BACKEND_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:3000"
+).replace(/\/+$/, "");
+
+const socket = io(BACKEND_URL, {
   withCredentials: true,
   autoConnect: false,
   transports: ["websocket", "polling"],
