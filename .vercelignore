@@ -1,1 +1,9 @@
 backend/
+models/
+routes/
+postman/
+server.js
+Dockerfile
+.dockerignore
+docker-compose.yml
+nginx.conf
