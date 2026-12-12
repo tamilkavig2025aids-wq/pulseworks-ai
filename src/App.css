@@ -509,3 +509,168 @@ button:disabled {
   font-size: 14px;
   font-weight: 700;
 }
+/* =================================
+   PDF ASSISTANT - PULSEWORKS AI
+================================= */
+
+.pdf-assistant {
+  margin-top: 20px;
+  padding: 16px;
+  background: #f5f8ff;
+  border: 1px solid #dce7fa;
+  border-radius: 12px;
+}
+
+.pdf-assistant-heading h3 {
+  margin: 0 0 7px;
+  color: #1d4ed8;
+  font-size: 16px;
+}
+
+.pdf-assistant-heading p {
+  margin: 0 0 15px;
+  color: #718096;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.pdf-upload-control {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pdf-upload-control input[type="file"] {
+  width: 100%;
+  padding: 10px;
+  color: #40516b;
+  background: #ffffff;
+  border: 1px solid #dce3ed;
+  border-radius: 8px;
+  font-size: 12px;
+}
+
+.pdf-upload-control button,
+.pdf-question-form button {
+  align-self: flex-start;
+  margin-top: 0;
+}
+
+.pdf-document-success {
+  margin-top: 13px;
+  padding: 12px;
+  color: #166534;
+  background: #ecfdf3;
+  border: 1px solid #bbf7d0;
+  border-radius: 9px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+.pdf-document-success p {
+  margin: 7px 0;
+}
+
+.pdf-document-success span {
+  color: #15803d;
+}
+
+.pdf-question-form {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 18px;
+}
+
+.pdf-question-form label {
+  color: #40516b;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pdf-question-form textarea {
+  width: 100%;
+  min-height: 85px;
+  padding: 11px;
+  color: #25334a;
+  background: #ffffff;
+  border: 1px solid #dce3ed;
+  border-radius: 8px;
+  font-size: 13px;
+  resize: vertical;
+  outline: none;
+}
+
+.pdf-question-form textarea:focus {
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.pdf-question-form button {
+  margin-top: 3px;
+}
+
+.pdf-assistant-error {
+  margin-top: 12px;
+  color: #dc2626;
+  font-size: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.pdf-answer {
+  margin-top: 16px;
+  padding: 14px;
+  background: #ffffff;
+  border: 1px solid #dce7fa;
+  border-radius: 10px;
+}
+
+.pdf-answer h4 {
+  margin: 0 0 10px;
+  color: #1d4ed8;
+  font-size: 13px;
+}
+
+.pdf-answer > p {
+  margin: 0;
+  color: #40516b;
+  font-size: 13px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.pdf-sources {
+  margin-top: 17px;
+  padding-top: 13px;
+  border-top: 1px solid #e8edf5;
+}
+
+.pdf-source-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 9px;
+  padding: 10px;
+  color: #64748b;
+  background: #f5f8ff;
+  border-radius: 8px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.pdf-source-item strong {
+  color: #2563eb;
+}
+
+@media (max-width: 650px) {
+  .pdf-assistant {
+    padding: 12px;
+  }
+
+  .pdf-upload-control button,
+  .pdf-question-form button {
+    width: 100%;
+  }
+}

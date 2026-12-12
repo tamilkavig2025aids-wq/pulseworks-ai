@@ -1,7 +1,7 @@
-
-import { useState } from "react";
+﻿import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import TaskCard from "../components/TaskCard";
+import PdfAssistant from "../components/PdfAssistant";
 
 function formatSummary(summary) {
   return summary
@@ -29,20 +29,17 @@ function Tasks({
     setErrors((prev) => ({ ...prev, [taskKey]: "" }));
 
     try {
-      const response = await fetch(
-        "/api/ai/summarize",
-        {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            title: task.title,
-            description: task.description,
-          }),
-        }
-      );
+      const response = await fetch("/api/ai/summarize", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: task.title,
+          description: task.description,
+        }),
+      });
 
       const result = await response.json();
 
@@ -143,6 +140,8 @@ function Tasks({
                       </p>
                     )}
                   </div>
+
+                  <PdfAssistant taskId={taskKey} />
                 </div>
               );
             })
@@ -154,4 +153,3 @@ function Tasks({
 }
 
 export default Tasks;
-

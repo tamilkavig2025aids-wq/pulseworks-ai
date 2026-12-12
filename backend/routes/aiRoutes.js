@@ -1,6 +1,4 @@
-
-const express = require("express");
-
+﻿const express = require("express");
 const router = express.Router();
 
 const { protect } = require("../middleware/authMiddleware");
@@ -10,12 +8,24 @@ const {
     summarizeTask
 } = require("../controllers/aiController");
 
-// Protected AI summarization endpoint
+const {
+    askPdfQuestion
+} = require("../controllers/pdfQuestionController");
+
+// Existing AI task summarization
 router.post(
     "/summarize",
     protect,
     aiRateLimiter,
     summarizeTask
+);
+
+// New AI PDF question-answering endpoint
+router.post(
+    "/ask-pdf",
+    protect,
+    aiRateLimiter,
+    askPdfQuestion
 );
 
 module.exports = router;

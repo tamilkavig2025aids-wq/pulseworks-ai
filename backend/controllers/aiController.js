@@ -1,18 +1,13 @@
-
-const OpenAI = require("openai");
+﻿const OpenAI = require("openai");
 const sanitizeAIOutput = require("../middleware/sanitizeAIOutput");
 
-// OpenRouter client
+// Groq AI client
 const client = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-    baseURL: "https://openrouter.ai/api/v1",
-    defaultHeaders: {
-        "HTTP-Referer": "http://localhost:5173",
-        "X-Title": "PulseWorks AI"
-    }
+    apiKey: process.env.GROQ_API_KEY,
+    baseURL: "https://api.groq.com/openai/v1"
 });
 
-const MODEL = process.env.ROUTER_MODEL;
+const MODEL = process.env.GROQ_MODEL;
 
 // Generate Task Summary
 const summarizeTask = async (req, res, next) => {
@@ -38,10 +33,10 @@ const summarizeTask = async (req, res, next) => {
             });
         }
 
-        if (!process.env.OPENAI_API_KEY || !MODEL) {
+        if (!process.env.GROQ_API_KEY || !MODEL) {
             return res.status(500).json({
                 success: false,
-                message: "AI configuration is missing"
+                message: "Groq AI configuration is missing"
             });
         }
 
